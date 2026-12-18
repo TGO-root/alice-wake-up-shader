@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALICE, WAKE UP. — a hallucinatory Minecraft shader by TGO.gfx</title>
+<meta name="description" content="ALICE, WAKE UP. is a hallucinatory Minecraft Java shader pack for Iris and Fabric by TGO.gfx. Dreamy skies, lens tunnel corners, glowing particles and water that stays blue.">
+<meta property="og:title" content="ALICE, WAKE UP. — a Minecraft hallucination shader">
+<meta property="og:description" content="you were never supposed to wake up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#06040d; --stone:#2a2442; --stone-hi:#6a5fa8; --stone-lo:#0a0716;
+  --violet:#9b5cff; --teal:#3ef0d0; --gold:#ffd58a; --pink:#ff5fb0;
+  --ink:#f4efff; --dim:#b3abdc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--void);color:var(--ink);font-family:"VT323",monospace;font-size:26px;line-height:1.25;overflow-x:hidden}
+a{color:var(--teal);text-shadow:0 0 8px #3ef0d088}
+::selection{background:var(--violet);color:#fff}
+
+/* ---- backdrop: night sky, aurora haze, terrain ---- */
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(ellipse at 50% -10%, #ff5fb044, transparent 55%),
+  radial-gradient(ellipse at 15% 100%, #3ef0d03a, transparent 50%),
+  radial-gradient(ellipse at 90% 40%, #9b5cff4a, transparent 50%),
+  linear-gradient(#0b0718,#05040d 70%)}
+.terrain{position:fixed;left:0;right:0;bottom:0;height:140px;z-index:-1;opacity:.28;pointer-events:none;
+  background:
+   linear-gradient(#5fbf3a 0 12px,transparent 12px),
+   repeating-linear-gradient(90deg,#4a7f2b 0 32px,#6b4a2a 32px 64px,#4a7f2b 64px 96px,#3a2a1a 96px 128px);
+  mask-image:linear-gradient(transparent,#000 60%);-webkit-mask-image:linear-gradient(transparent,#000 60%)}
+
+/* ---- light overlays matching the shader ---- */
+.bloom{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:screen;
+  background:radial-gradient(circle at 50% 45%, #9b5cff40, transparent 42%),
+             radial-gradient(circle at 82% 18%, #3ef0d02e, transparent 38%),
+             radial-gradient(circle at 16% 78%, #ffd58a1f, transparent 34%);
+  animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.75}50%{opacity:1}}
+.streak{position:fixed;left:-30%;right:-30%;height:2px;z-index:1;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(90deg,transparent,#8fffe9,transparent);
+  box-shadow:0 0 10px #3ef0d0,0 0 28px #3ef0d0,0 0 60px #3ef0d066;opacity:.28;
+  animation:streak 11s linear infinite}
+@keyframes streak{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+.scanlines{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.07;background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 38%,#06040de6 100%)}
+#hero-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;filter:saturate(1.35) brightness(1.2) drop-shadow(0 0 6px #9b5cff)}
+
+/* ---- navigation: hotbar-style slots ---- */
+nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;
+  background:#0b0817ee;border-bottom:3px solid var(--stone);box-shadow:0 0 0 2px #000,0 6px 40px #9b5cff55}
+.brand{font-family:"Press Start 2P",monospace;font-size:12px;color:var(--ink);text-decoration:none;text-shadow:0 0 10px var(--violet),0 0 22px var(--violet);white-space:nowrap}
+.links{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.links a{font-family:"Press Start 2P",monospace;font-size:9px;letter-spacing:.02em;color:var(--dim);text-decoration:none;padding:9px 11px;
+  background:#1a1431;border:2px solid;border-color:#4a4078 #05040c #05040c #4a4078;text-shadow:none}
+.links a:hover{color:#fff;border-color:var(--teal);box-shadow:0 0 16px var(--teal)}
+.links a.active{color:#fff;background:#2b2060;border-color:var(--violet) #05040c #05040c var(--violet);box-shadow:0 0 18px var(--violet),inset 0 0 12px #9b5cff66;text-shadow:0 0 8px var(--violet)}
+
+main{position:relative;z-index:2}
+.page{display:none;min-height:100vh;padding:120px 26px 90px;max-width:1140px;margin:0 auto}
+.page.active{display:block;animation:emerge 1s ease}
+@keyframes emerge{from{opacity:0;filter:blur(10px) brightness(1.6);transform:translateY(14px)}to{opacity:1;filter:none;transform:none}}
+
+/* ---- hero ---- */
+#page-home{max-width:none;padding:0;height:100vh;display:none}
+#page-home.active{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+h1{font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(30px,6.4vw,82px);line-height:1.15;margin:0;color:#fff;
+  text-shadow:0 0 6px #fff,0 0 18px var(--violet),0 0 42px var(--violet),0 0 90px #5a2fff;letter-spacing:.02em}
+.glitch{animation:jitter 5s infinite}
+@keyframes jitter{0%,92%,100%{transform:none}93%{transform:translateX(-3px);text-shadow:-4px 0 var(--pink),4px 0 var(--teal),0 0 42px var(--violet)}95%{transform:translateX(3px);text-shadow:3px 0 var(--pink),-3px 0 var(--teal),0 0 42px var(--violet)}97%{transform:none}}
+.tag{font-family:"VT323",monospace;font-size:clamp(28px,3.4vw,40px);color:var(--gold);margin-top:18px;text-shadow:0 0 10px #ffd58a,0 0 26px #ffd58a88}
+.cipher{font-family:"VT323",monospace;color:var(--teal);font-size:24px;letter-spacing:.06em;margin-top:24px;text-shadow:0 0 10px #3ef0d0,0 0 22px #3ef0d077;min-height:1.4em}
+.btn{display:inline-block;font-family:"Press Start 2P",monospace;font-size:11px;color:#fff;text-decoration:none;text-transform:uppercase;
+  padding:15px 20px;margin:10px 6px;cursor:pointer;
+  background:linear-gradient(#6d62ad,#3d3468);border:3px solid;border-color:#b8adf0 #120c24 #120c24 #b8adf0;
+  box-shadow:0 0 0 2px #000,0 0 22px #9b5cff99,inset 0 0 14px #ffffff26;text-shadow:0 2px 0 #000,0 0 10px var(--violet);transition:.2s}
+.btn:hover{background:linear-gradient(#8b80cc,#4f4590);box-shadow:0 0 0 2px #000,0 0 34px #9b5cffdd,0 0 70px #3ef0d055;text-shadow:0 2px 0 #000,0 0 14px #fff;transform:translateY(-2px)}
+.btn:active{transform:translateY(1px)}
+
+/* ---- headings and text ---- */
+h2{font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(20px,3.2vw,34px);line-height:1.35;margin:0 0 22px;color:#fff;
+  text-shadow:0 0 8px var(--violet),0 0 24px var(--violet),0 0 48px #5a2fff88}
+h3{font-family:"Press Start 2P",monospace;font-weight:400;font-size:14px;line-height:1.6;margin:0 0 12px;color:var(--gold);text-shadow:0 0 10px #ffd58a88}
+p.lead{font-size:30px;color:#e6dfff;text-shadow:0 0 12px #9b5cff44}
+.kicker{font-family:"Press Start 2P",monospace;font-size:9px;letter-spacing:.06em;color:var(--teal);text-transform:uppercase;text-shadow:0 0 10px #3ef0d0,0 0 20px #3ef0d066;margin-bottom:18px}
+
+/* ---- panels: stone frames with inner glow ---- */
+.card{position:relative;background:linear-gradient(#211b38ee,#100c20ee);padding:22px;transform-style:preserve-3d;transition:transform .25s,box-shadow .3s;will-change:transform;
+  border:3px solid;border-color:#6a5fa8 #05030c #05030c #6a5fa8;
+  box-shadow:0 0 0 2px #000,0 0 26px #9b5cff44,inset 0 0 34px #9b5cff1c}
+.card:hover{box-shadow:0 0 0 2px #000,0 0 36px #9b5cff99,0 0 70px #3ef0d026,inset 0 0 40px #9b5cff33}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:24px}
+.features{margin-top:44px}
+.feature .glyph{font-family:"Press Start 2P",monospace;color:var(--pink);font-size:18px;text-shadow:0 0 10px var(--pink),0 0 24px #ff5fb088;margin-bottom:12px}
+.feature p{font-size:24px;color:#ddd5ff;margin:0}
+
+.ledger{font-family:"VT323",monospace;font-size:22px;color:var(--teal);white-space:pre;line-height:1.35;padding:20px;margin-top:44px;overflow:auto;
+  background:#06040dcc;border:3px solid;border-color:#3d3570 #05030c #05030c #3d3570;text-shadow:0 0 8px #3ef0d0aa;box-shadow:0 0 30px #3ef0d01f}
+
+/* ---- gallery ---- */
+figure{margin:0}
+figure img,figure video{width:100%;display:block;cursor:zoom-in;background:#0a0716;min-height:150px;object-fit:cover;transition:transform .35s,box-shadow .35s;
+  border:3px solid;border-color:#6a5fa8 #05030c #05030c #6a5fa8;box-shadow:0 0 0 2px #000,0 0 24px #9b5cff44}
+figure img:hover{transform:scale(1.02);box-shadow:0 0 0 2px #000,0 0 36px #9b5cffaa,0 0 60px #3ef0d033}
+figcaption{font-family:"VT323",monospace;font-size:22px;color:var(--dim);margin-top:10px;text-shadow:0 0 6px #9b5cff66}
+.missing{font-family:"Press Start 2P",monospace;font-size:9px;color:var(--dim);padding:40px 12px;border:3px dashed #4a4078;text-align:center;line-height:1.8}
+
+/* ---- lightbox ---- */
+#lightbox{position:fixed;inset:0;background:#06040de8;display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#lightbox.open{display:flex;animation:emerge .4s}
+#lightbox img{max-width:94vw;max-height:90vh;border:3px solid;border-color:#b8adf0 #05030c #05030c #b8adf0;box-shadow:0 0 0 2px #000,0 0 60px #9b5cffaa,0 0 120px #3ef0d033}
+
+/* ---- readme ---- */
+.readme-status{font-family:"VT323",monospace;color:var(--dim);font-size:22px;letter-spacing:.04em}
+#readme-body{font-size:26px;line-height:1.35}
+#readme-body h1{font-size:clamp(22px,3.4vw,38px);text-shadow:0 0 10px var(--violet),0 0 26px var(--violet)}
+#readme-body h2{font-size:clamp(16px,2.4vw,24px);margin-top:44px;padding-bottom:10px;border-bottom:3px solid var(--stone)}
+#readme-body h3{font-size:14px;margin-top:30px}
+#readme-body pre{background:#06040d;padding:16px;overflow:auto;border:3px solid;border-color:#3d3570 #05030c #05030c #3d3570;font-size:20px;box-shadow:0 0 24px #9b5cff1f}
+#readme-body code{font-family:"VT323",monospace;color:var(--gold);font-size:24px;text-shadow:0 0 8px #ffd58a66}
+#readme-body img{max-width:100%;border:3px solid #3d3570;margin:10px 0;box-shadow:0 0 22px #9b5cff33}
+#readme-body table{border-collapse:collapse;width:100%;font-size:23px;margin:18px 0}
+#readme-body th,#readme-body td{border:2px solid #3d3570;padding:8px;text-align:left;vertical-align:top}
+#readme-body th{color:var(--teal);text-shadow:0 0 8px #3ef0d088}
+#readme-body a{color:var(--teal)}
+
+/* ---- guide ---- */
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:10px 0 10px 52px;margin:8px 0;font-size:26px;color:#e6dfff}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  font-family:"Press Start 2P",monospace;font-size:10px;color:#05030c;background:linear-gradient(#ffe7b0,#ffd58a);border:3px solid #fff3d2;box-shadow:0 0 14px #ffd58a,0 0 30px #ffd58a66}
+ol.steps strong{color:var(--gold);text-shadow:0 0 8px #ffd58a88;font-weight:400}
+
+/* ---- toast ---- */
+.toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(20px);z-index:60;pointer-events:none;opacity:0;transition:.4s;
+  font-family:"Press Start 2P",monospace;font-size:10px;color:#fff;padding:16px 20px;background:#0b0817f2;border:3px solid var(--pink);
+  box-shadow:0 0 0 2px #000,0 0 30px var(--pink),0 0 60px #9b5cff66;text-shadow:0 0 10px var(--pink)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer{position:relative;z-index:2;text-align:center;padding:40px 20px 70px;font-family:"Press Start 2P",monospace;font-size:9px;color:var(--dim);letter-spacing:.06em;line-height:2;text-shadow:0 0 8px #9b5cff66}
+footer span{color:var(--teal);text-shadow:0 0 10px #3ef0d0}
+
+@media (max-width:760px){.brand{font-size:10px}.links a{font-size:8px;padding:8px 8px}.page{padding-top:150px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="hero-canvas" aria-hidden="true"></canvas>
+<div class="terrain" aria-hidden="true"></div>
+<div class="bloom" aria-hidden="true"></div>
+<div class="streak" style="top:24%;animation-duration:13s" aria-hidden="true"></div>
+<div class="streak" style="top:61%;animation-duration:17s;animation-direction:reverse" aria-hidden="true"></div>
+<div class="streak" style="top:83%;animation-duration:9s" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<nav>
+  <a class="brand" href="#home">ALICE, WAKE UP.</a>
+  <div class="links">
+    <a href="#dream" data-route="dream">Dream</a>
+    <a href="#gallery" data-route="gallery">Gallery</a>
+    <a href="#guide" data-route="guide">Guide</a>
+    <a href="#readme" data-route="readme">Readme</a>
+    <a href="#download" data-route="download">Download</a>
+  </div>
+</nav>
+
+<main>
+  <!-- HOME -->
+  <section id="page-home" class="page">
+    <div class="kicker" data-scramble="signal 0x41 // loading the dream">signal 0x41 // loading the dream</div>
+    <h1 class="glitch">ALICE, WAKE UP.</h1>
+    <div class="tag">you were never supposed to wake up.</div>
+    <div class="cipher" id="cipher" data-scramble="reality.checksum = FAILED // awake: [REDACTED]">reality.checksum = FAILED // awake: [REDACTED]</div>
+    <div style="margin-top:30px">
+      <a class="btn" href="#dream">Enter the dream</a>
+      <a class="btn" href="#download">Download</a>
+    </div>
+    <div class="kicker" style="position:absolute;bottom:36px">A Minecraft hallucination shader · by TGO.gfx</div>
+  </section>
+
+  <!-- DREAM -->
+  <section id="page-dream" class="page">
+    <div class="kicker">// transmission 01</div>
+    <h2>The world is a dream.</h2>
+    <p class="lead">You stepped into a world made of blocks, and it never quite let you leave. The sky is a frame of colours without names. The corners of your sight pull inward like an old lens. Stars drift down and settle on your shoulders. Stand still long enough and the world begins to breathe.</p>
+    <p class="lead">ALICE, WAKE UP. is a shader pack that makes that dream visible. Gameplay is untouched. Every change is visual, and the line between what is real and what is imagined stays blurred on purpose.</p>
+
+    <div class="features grid">
+      <div class="card feature tilt"><div class="glyph">◈</div><h3>Night sky</h3><p>Day and night cycle, soft clouds, a colourful galaxy, a night aurora and stars that twinkle.</p></div>
+      <div class="card feature tilt"><div class="glyph">◉</div><h3>Lens tunnel</h3><p>The corners of the screen are pulled inward and darkened, with a slow breathing motion.</p></div>
+      <div class="card feature tilt"><div class="glyph">✦</div><h3>Light particles</h3><p>Particles appear and fade at random, and some drift away from the edges of the screen.</p></div>
+      <div class="card feature tilt"><div class="glyph">≈</div><h3>Water that stays blue</h3><p>Waves, reflections and glints, with a blue that never turns grey.</p></div>
+      <div class="card feature tilt"><div class="glyph">◌</div><h3>Idle dream</h3><p>Stand still for a while and the image slowly sinks into a dream. Move, and it wakes.</p></div>
+      <div class="card feature tilt"><div class="glyph">⌬</div><h3>Wide or default</h3><p>Choose a default view or a wide view with side stretching, and an experimental glowing grass.</p></div>
+    </div>
+
+    <div class="ledger" id="ledger" aria-hidden="true"></div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="page-gallery" class="page">
+    <div class="kicker">// captured frames</div>
+    <h2>Evidence of the dream.</h2>
+    <p class="lead">Click any image to look closer.</p>
+    <div class="grid" id="gallery-grid"></div>
+  </section>
+
+  <!-- GUIDE -->
+  <section id="page-guide" class="page">
+    <div class="kicker">// the ritual of installation</div>
+    <h2>Guide</h2>
+    <p class="lead">Five tools, one dream. Follow the steps in order. Each tool needs the version that matches your Minecraft version.</p>
+
+    <div class="features grid">
+      <div class="card"><div class="glyph" style="color:var(--gold)">01</div><h3>Launcher</h3><p>Any launcher that runs Minecraft Java Edition. Use the official launcher, or another launcher you trust.</p></div>
+      <div class="card"><div class="glyph" style="color:var(--gold)">02</div><h3>Fabric Loader</h3><p>The mod loader that runs Iris and Sodium. Install it with the Fabric installer.</p></div>
+      <div class="card"><div class="glyph" style="color:var(--gold)">03</div><h3>Sodium</h3><p>Optional, but recommended. It improves frame rate, which matters on mid-range GPUs.</p></div>
+      <div class="card"><div class="glyph" style="color:var(--gold)">04</div><h3>Iris Shaders</h3><p>The shader loader. It runs ALICE, WAKE UP. and reads the settings screen.</p></div>
+      <div class="card"><div class="glyph" style="color:var(--gold)">05</div><h3>The pack</h3><p>The zip file. Keep it compressed, and place it in the shaderpacks folder.</p></div>
+    </div>
+
+    <h3 style="margin-top:48px">Step 1 · Install Fabric</h3>
+    <ol class="steps">
+      <li>Go to <a href="https://fabricmc.net/use/" target="_blank" rel="noopener">fabricmc.net/use</a> and download the Fabric installer for Java.</li>
+      <li>Run the installer. Select your Minecraft version (<strong>26.4</strong>, as tested), keep <em>Create profile</em> ticked, then click <em>Install</em>.</li>
+      <li>Open your launcher. A new Fabric profile should now appear in the version list. Select it and press Play once to make sure the game starts. Then close it.</li>
+    </ol>
+    <p class="readme-status">If your launcher does not show the Fabric profile, see <em>Launcher notes</em> below.</p>
+
+    <h3 style="margin-top:40px">Step 2 · Install Iris and Sodium</h3>
+    <ol class="steps">
+      <li>Go to <a href="https://modrinth.com" target="_blank" rel="noopener">modrinth.com</a> and search for <strong>Iris Shaders</strong>. Choose version <strong>1.12.5</strong> for Minecraft 26.4.</li>
+      <li>Download the <code>.jar</code> file. Do not download the zip.</li>
+      <li>Search for <strong>Sodium</strong> and download the version for the same Minecraft version (0.9.3 or newer).</li>
+      <li>Place both <code>.jar</code> files in the <code>mods</code> folder inside your game folder. If the folder does not exist, create it.</li>
+    </ol>
+    <p class="readme-status">Where is the game folder? Open your launcher and choose <em>Open Game Folder</em>. Inside you will find <code>mods</code> and <code>shaderpacks</code>.</p>
+
+    <h3 style="margin-top:40px">Step 3 · Add the pack</h3>
+    <ol class="steps">
+      <li>Download <strong>alice_wake_up_v1.0.2.zip</strong> from the <a href="#download">Download</a> page.</li>
+      <li>Move the zip to the <code>shaderpacks</code> folder. <strong>Do not extract it.</strong> Iris reads the zip directly.</li>
+    </ol>
+
+    <h3 style="margin-top:40px">Step 4 · Turn it on</h3>
+    <ol class="steps">
+      <li>Launch the Fabric profile and join a world. Creative mode is good for a first look.</li>
+      <li>Open <em>Options → Video Settings → Shader Packs</em>.</li>
+      <li>Select <strong>ALICE, WAKE UP.</strong> and press <em>Done</em>. The screen should change to the dreamy look.</li>
+      <li>Press <em>Shader Settings</em> to open the settings screen.</li>
+    </ol>
+
+    <h3 style="margin-top:48px">Using the settings</h3>
+    <div class="grid">
+      <div class="card"><h3>PRESET</h3><p><strong>1</strong> is the 1.0 look (default). <strong>2</strong> is the classic 0.5.1 look. <strong>0</strong> is manual: the <code>M_*</code> sliders take over.</p></div>
+      <div class="card"><h3>CAMERA</h3><p><strong>FOCAL_LENGTH 2</strong> is the default view. <strong>1</strong> is wide, with stretched edges on both sides. Your hand does not move.</p></div>
+      <div class="card"><h3>EXPERIMENTAL</h3><p>Turn <code>EXPERIMENTAL_GRASS</code> on or off. <code>GRASS_GLOW</code> sets its strength.</p></div>
+      <div class="card"><h3>IDLE</h3><p>Stand still for <code>IDLE_START</code> seconds (default 300) and the dream begins. Move the camera to wake up. Set it to 40 for a quick test.</p></div>
+      <div class="card"><h3>Performance</h3><p>Lower <code>M_BLOOM_STRENGTH</code>, <code>M_STREAK_AMOUNT</code>, <code>M_PARTICLE_DENSITY</code> or <code>M_SKY_CLOUDS</code>. If it is still slow, set <code>M_DREAM_INTENSITY</code> to 0.5.</p></div>
+      <div class="card"><h3>Sensitive eyes</h3><p>Turn off <code>IDLE_EFFECT</code>, set <code>M_BLOOM_STRENGTH</code> and <code>M_STREAK_AMOUNT</code> to 0, and lower <code>M_GLOSS_AMOUNT</code>.</p></div>
+    </div>
+
+    <h3 style="margin-top:48px">Troubleshooting</h3>
+    <div class="grid">
+      <div class="card"><h3>Pack not listed</h3><p>Check that the zip is not extracted and is inside <code>shaderpacks</code>. Restart the game after adding it.</p></div>
+      <div class="card"><h3>"Iris encountered an issue"</h3><p>Open <code>.minecraft/logs/latest.log</code> and report the error on the GitHub issues page, with the log.</p></div>
+      <div class="card"><h3>Black screen or crash</h3><p>Check that the Minecraft version, Fabric, Iris and Sodium all match each other.</p></div>
+      <div class="card"><h3>Manual sliders do nothing</h3><p>Set <strong>PRESET</strong> to 0. The sliders are ignored in presets 1 and 2.</p></div>
+      <div class="card"><h3>Grass does not glow</h3><p>Check that <code>EXPERIMENTAL_GRASS</code> is on. Block IDs can differ between Iris versions.</p></div>
+    </div>
+
+    <h3 style="margin-top:48px">Launcher notes</h3>
+    <p class="lead">Some third-party launchers do not show Fabric profiles directly. Use the Fabric installer and point it at your launcher's game folder, then restart the launcher. Download launchers only from their official websites, and read the installer carefully before you accept any extra software.</p>
+  </section>
+
+  <!-- README -->
+  <section id="page-readme" class="page">
+    <div class="kicker">// the instructions, as written</div>
+    <h2>Readme</h2>
+    <p class="readme-status" id="readme-status">decoding…</p>
+    <div id="readme-body"></div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="page-download" class="page">
+    <div class="kicker">// the way back in</div>
+    <h2>Download</h2>
+    <p class="lead">Download the pack, then wake up inside it.</p>
+    <a class="btn" id="dl-btn" href="#">Download v1.0.2 (.zip)</a>
+    <a class="btn" href="#" id="rel-btn">All releases</a>
+    <h3 style="margin-top:44px">Installation</h3>
+    <p class="lead">Full step-by-step instructions are on the <a href="#guide">Guide</a> page.</p>
+    <ol class="steps">
+      <li>Install <strong>Fabric Loader</strong> for Minecraft Java 26.4.</li>
+      <li>Install <strong>Iris Shaders 1.12.5</strong> and <strong>Sodium</strong> (optional) from Modrinth into <code>.minecraft/mods</code>.</li>
+      <li>Place the zip in <code>.minecraft/shaderpacks</code>. Do not extract it.</li>
+      <li>Launch the Fabric profile, then go to <em>Options → Video Settings → Shader Packs</em> and select <strong>ALICE, WAKE UP.</strong></li>
+    </ol>
+    <p class="readme-status" style="margin-top:30px">Not affiliated with Mojang or Microsoft. Bedrock and OptiFine are not supported.</p>
+  </section>
+</main>
+
+<div id="lightbox"><img alt=""></div>
+<div class="toast" id="toast"></div>
+
+<footer>
+  ALICE, WAKE UP. · created by TGO.gfx · the world is a dream · MIT
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+/* ===== CONFIG: change these to your repository ===== */
+const CONFIG = {
+  repo: "YOUR_USERNAME/alice-wake-up-shader",
+  branch: "main",
+  version: "v1.0.2",
+  zip: "alice_wake_up_v1.0.2.zip",
+  gallery: [
+    { src: "docs/screenshots/day.png", cap: "day — dust above the plains" },
+    { src: "docs/screenshots/night.png", cap: "night — the galaxy remembers" },
+    { src: "docs/screenshots/tunnel.png", cap: "corners — the lens breathes" },
+    { src: "docs/screenshots/snow.png", cap: "snow — light, softened" },
+    { src: "docs/screenshots/water.png", cap: "water — blue that stays blue" },
+    { src: "docs/screenshots/camera_compare.png", cap: "default vs wide" },
+    { src: "docs/gifs/particles.gif", cap: "particles — appearing and fading" },
+    { src: "docs/gifs/idle.gif", cap: "idle — the dream begins" },
+    { src: "docs/gifs/sky.gif", cap: "sky — the turning" }
+  ]
+};
+
+/* ===== scramble text (cipher effect) ===== */
+const CIPHER = "▓▒░█01#%&$@?Ω∆≈";
+function scramble(el, final, dur = 1100) {
+  const t0 = performance.now();
+  (function frame(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    let out = "";
+    for (let i = 0; i < final.length; i++) {
+      out += (i / final.length < p || final[i] === " ") ? final[i] : CIPHER[Math.floor(Math.random() * CIPHER.length)];
+    }
+    el.textContent = out;
+    if (p < 1) requestAnimationFrame(frame); else el.textContent = final;
+  })(t0);
+}
+document.querySelectorAll("[data-scramble]").forEach(el => {
+  scramble(el, el.dataset.scramble);
+  el.addEventListener("mouseenter", () => scramble(el, el.dataset.scramble, 700));
+});
+
+/* ===== router ===== */
+const pages = [...document.querySelectorAll(".page")];
+function route() {
+  const id = (location.hash || "#home").slice(1);
+  const target = document.getElementById("page-" + id) || document.getElementById("page-home");
+  pages.forEach(p => p.classList.toggle("active", p === target));
+  document.querySelectorAll(".links a").forEach(a => a.classList.toggle("active", a.dataset.route === id));
+  if (id === "readme") loadReadme();
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+
+/* ===== gallery ===== */
+const grid = document.getElementById("gallery-grid");
+CONFIG.gallery.forEach(item => {
+  const fig = document.createElement("figure");
+  const img = document.createElement("img");
+  img.loading = "lazy";
+  img.alt = item.cap;
+  img.src = item.src;
+  img.onerror = () => {
+    const m = document.createElement("div");
+    m.className = "missing";
+    m.textContent = "missing: " + item.src;
+    img.replaceWith(m);
+  };
+  const cap = document.createElement("figcaption");
+  cap.textContent = item.cap;
+  fig.append(img, cap);
+  grid.appendChild(fig);
+});
+
+/* ===== lightbox ===== */
+const lb = document.getElementById("lightbox");
+lb.addEventListener("click", () => lb.classList.remove("open"));
+document.addEventListener("click", e => {
+  const img = e.target.closest("#gallery-grid img, #readme-body img");
+  if (!img) return;
+  lb.querySelector("img").src = img.src;
+  lb.classList.add("open");
+});
+addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+
+/* ===== readme loader (local copy first, then GitHub raw) ===== */
+let readmeLoaded = false;
+async function loadReadme() {
+  if (readmeLoaded) return;
+  const box = document.getElementById("readme-body");
+  const status = document.getElementById("readme-status");
+  const sources = ["README.md", `https://raw.githubusercontent.com/${CONFIG.repo}/${CONFIG.branch}/README.md`];
+  for (const src of sources) {
+    try {
+      const r = await fetch(src, { cache: "no-store" });
+      if (!r.ok) continue;
+      const md = await r.text();
+      box.innerHTML = DOMPurify.sanitize(marked.parse(md));
+      readmeLoaded = true;
+      status.textContent = "source: " + src;
+      return;
+    } catch (e) { /* try next */ }
+  }
+  status.textContent = "could not load the readme";
+  box.innerHTML = `<p>Read it on <a href="https://github.com/${CONFIG.repo}#readme" target="_blank" rel="noopener">GitHub</a>.</p>`;
+}
+
+/* ===== download links ===== */
+document.getElementById("dl-btn").href = `https://github.com/${CONFIG.repo}/releases/download/${CONFIG.version}/${CONFIG.zip}`;
+document.getElementById("rel-btn").href = `https://github.com/${CONFIG.repo}/releases`;
+
+/* ===== ledger (decorative cipher) ===== */
+const ledger = document.getElementById("ledger");
+const hex = () => Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0").toUpperCase();
+const lines = [
+  () => `dream.layer      = ${Math.floor(Math.random()*9)+1}`,
+  () => `block.origin     = 0x${hex()}`,
+  () => `sky.phase        = ${(Math.random()*24).toFixed(2)}h`,
+  () => `gameplay.intact  = TRUE`,
+  () => `visuals.reality  = ${(Math.random()*0.3).toFixed(3)}`,
+  () => `awake            = [REDACTED]`,
+  () => `checksum         = ${hex()}`,
+  () => `"do not wake up" → ${hex().slice(0,4)}`
+];
+function tickLedger() {
+  ledger.textContent = Array.from({ length: 6 }, () => lines[Math.floor(Math.random() * lines.length)]()).join("\n");
+}
+tickLedger();
+setInterval(tickLedger, 2200);
+
+/* ===== 3D tilt on cards ===== */
+document.addEventListener("mousemove", e => {
+  document.querySelectorAll(".tilt").forEach(card => {
+    const r = card.getBoundingClientRect();
+    if (e.clientX < r.left - 200 || e.clientX > r.right + 200 || e.clientY < r.top - 200 || e.clientY > r.bottom + 200) {
+      card.style.transform = "";
+      return;
+    }
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(700px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 10).toFixed(2)}deg)`;
+  });
+});
+
+/* ===== hidden phrase ===== */
+let typed = "";
+const toast = document.getElementById("toast");
+function showToast(msg, ms = 2400) {
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), ms);
+}
+addEventListener("keydown", e => {
+  typed = (typed + e.key.toLowerCase()).slice(-4);
+  if (typed === "wake") showToast("no. you were never supposed to.");
+});
+
+/* ===== 3D hero scene (three.js) ===== */
+(function hero() {
+  if (!window.THREE) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.getElementById("hero-canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x05040a, 0.06);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
+  camera.position.set(0, 0, 6);
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  // tunnel of block frames
+  const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+  const violet = new THREE.LineBasicMaterial({ color: 0x9b5cff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending });
+  const teal = new THREE.LineBasicMaterial({ color: 0x3ef0d0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending });
+  const frames = [];
+  for (let i = 0; i < 48; i++) {
+    const line = new THREE.LineSegments(edges, i % 3 ? violet : teal);
+    line.userData.phase = i / 48;
+    scene.add(line);
+    frames.push(line);
+  }
+
+  // central crystal
+  const crystal = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.1, 1),
+    new THREE.MeshBasicMaterial({ color: 0xffd58a, wireframe: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending })
+  );
+  scene.add(crystal);
+
+  // floating particles
+  const count = 700;
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count * 3; i++) pos[i] = (Math.random() - 0.5) * 22;
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const points = new THREE.Points(pgeo, new THREE.PointsMaterial({ color: 0xffe7b0, size: 0.07, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(points);
+
+  let mx = 0, my = 0;
+  addEventListener("mousemove", e => {
+    mx = e.clientX / innerWidth - 0.5;
+    my = e.clientY / innerHeight - 0.5;
+  });
+
+  const clock = new THREE.Clock();
+  function frame() {
+    const t = clock.getElapsedTime();
+    const speed = reduce ? 0.1 : 1;
+    frames.forEach(line => {
+      const d = ((line.userData.phase + t * 0.06 * speed) % 1) * 60 + 1.5;
+      line.position.set(Math.sin(line.userData.phase * 9) * 0.4, Math.cos(line.userData.phase * 7) * 0.3, -d);
+      const s = 0.8 + d * 0.12;
+      line.scale.set(s, s, s);
+      line.rotation.z = t * 0.05 * speed + d * 0.02;
+    });
+    crystal.rotation.x = t * 0.2 * speed;
+    crystal.rotation.y = t * 0.3 * speed;
+    crystal.scale.setScalar(1 + Math.sin(t * 1.4) * 0.04);
+    points.rotation.z = t * 0.02 * speed;
+    camera.position.x += (mx * 1.2 - camera.position.x) * 0.04;
+    camera.position.y += (-my * 0.8 - camera.position.y) * 0.04;
+    camera.lookAt(0, 0, -4);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+route();
+</script>
+</body>
+</html>
